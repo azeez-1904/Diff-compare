@@ -1,0 +1,379 @@
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox, scrolledtext
+import difflib
+import os
+
+class FileDiffMergeTool:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("File Diff and Merge Tool")
+        self.root.geometry("1200x800")
+        
+        # Variables
+        self.file1_path = tk.StringVar()
+        self.file2_path = tk.StringVar()
+        self.file1_content = ""
+        self.file2_content = ""
+        self.merged_content = []
+        
+        self.setup_ui()
+        
+    def setup_ui(self):
+        # Main frame
+        main_frame = ttk.Frame(self.root, padding="10")
+        main_frame.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
+        
+        # Configure grid weights
+        self.root.columnconfigure(0, weight=1)
+        self.root.rowconfigure(0, weight=1)
+        main_frame.columnconfigure(1, weight=1)
+        
+        # File selection frame
+        file_frame = ttk.LabelFrame(main_frame, text="File Selection", padding="5")
+        file_frame.grid(row=0, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=(0, 10))
+        file_frame.columnconfigure(1, weight=1)
+        
+        # File 1 selection
+        ttk.Label(file_frame, text="File 1:").grid(row=0, column=0, sticky=tk.W, padx=(0, 5))
+        ttk.Entry(file_frame, textvariable=self.file1_path, state="readonly").grid(row=0, column=1, sticky=(tk.W, tk.E), padx=(0, 5))
+        ttk.Button(file_frame, text="Browse", command=lambda: self.browse_file(1)).grid(row=0, column=2)
+        
+        # File 2 selection
+        ttk.Label(file_frame, text="File 2:").grid(row=1, column=0, sticky=tk.W, padx=(0, 5), pady=(5, 0))
+        ttk.Entry(file_frame, textvariable=self.file2_path, state="readonly").grid(row=1, column=1, sticky=(tk.W, tk.E), padx=(0, 5), pady=(5, 0))
+        ttk.Button(file_frame, text="Browse", command=lambda: self.browse_file(2)).grid(row=1, column=2, pady=(5, 0))
+        
+        # Compare button
+        ttk.Button(file_frame, text="Compare Files", command=self.compare_files).grid(row=2, column=0, columnspan=3, pady=(10, 0))
+        
+        # Create notebook for tabs
+        self.notebook = ttk.Notebook(main_frame)
+        self.notebook.grid(row=1, column=0, columnspan=2, sticky=(tk.W, tk.E, tk.N, tk.S), pady=(10, 0))
+        main_frame.rowconfigure(1, weight=1)
+        
+        # Diff view tab
+        self.create_diff_tab()
+        
+        # Merge tab
+        self.create_merge_tab()
+        
+        # Statistics tab
+        self.create_stats_tab()
+        
+    def create_diff_tab(self):
+        # Diff frame
+        diff_frame = ttk.Frame(self.notebook)
+        self.notebook.add(diff_frame, text="Diff View")
+        
+        # Create paned window for side-by-side view
+        paned = ttk.PanedWindow(diff_frame, orient=tk.HORIZONTAL)
+        paned.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        # Left pane (File 1)
+        left_frame = ttk.Frame(paned)
+        paned.add(left_frame, weight=1)
+        
+        ttk.Label(left_frame, text="File 1", font=("Arial", 10, "bold")).pack()
+        self.file1_text = scrolledtext.ScrolledText(left_frame, wrap=tk.NONE, width=50, height=25)
+        self.file1_text.pack(fill=tk.BOTH, expand=True)
+        
+        # Right pane (File 2)
+        right_frame = ttk.Frame(paned)
+        paned.add(right_frame, weight=1)
+        
+        ttk.Label(right_frame, text="File 2", font=("Arial", 10, "bold")).pack()
+        self.file2_text = scrolledtext.ScrolledText(right_frame, wrap=tk.NONE, width=50, height=25)
+        self.file2_text.pack(fill=tk.BOTH, expand=True)
+        
+        # Configure text widget tags for highlighting
+        self.configure_text_tags()
+        
+    def create_merge_tab(self):
+        # Merge frame
+        merge_frame = ttk.Frame(self.notebook)
+        self.notebook.add(merge_frame, text="Merge")
+        
+        # Control buttons
+        control_frame = ttk.Frame(merge_frame)
+        control_frame.pack(fill=tk.X, padx=5, pady=5)
+        
+        ttk.Button(control_frame, text="Auto Merge (Non-conflicting)", command=self.auto_merge).pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Button(control_frame, text="Take All from File 1", command=self.take_all_file1).pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Button(control_frame, text="Take All from File 2", command=self.take_all_file2).pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Button(control_frame, text="Clear Merge", command=self.clear_merge).pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Button(control_frame, text="Save Merged File", command=self.save_merged_file).pack(side=tk.RIGHT)
+        
+        # Merge text area
+        ttk.Label(merge_frame, text="Merged Content:", font=("Arial", 10, "bold")).pack(anchor=tk.W, padx=5)
+        self.merge_text = scrolledtext.ScrolledText(merge_frame, wrap=tk.NONE, height=25)..///
+        self.merge_text.pack(fill=tk.BOTH, expand=True, padx=5, pady=(0, 5))
+        
+    def create_stats_tab(self):
+        # Statistics frames
+
+
+
+        stats_frame = ttk.Frame(self.notebook)
+        self.notebook.add(stats_frame, text="Statistics")
+        
+        # Statistics display
+        self.stats_text = scrolledtext.ScrolledText(stats_frame, wrap=tk.WORD, height=25, state=tk.DISABLED)
+        self.stats_text.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+    def configure_text_tags(self):
+        # Configure tags for different types of changes
+        self.file1_text.tag_configure("added", background="#d4edda", foreground="#155724")
+        self.file1_text.tag_configure("deleted", background="#f8d7da", foreground="#721c24")
+        self.file1_text.tag_configure("modified", background="#fff3cd", foreground="#856404")
+        
+        self.file2_text.tag_configure("added", background="#d4edda", foreground="#155724")
+        self.file2_text.tag_configure("deleted", background="#f8d7da", foreground="#721c24")
+        self.file2_text.tag_configure("modified", background="#fff3cd", foreground="#856404")
+        
+    def browse_file(self, file_num):
+        filename = filedialog.askopenfilename(
+            title=f"Select File {file_num}",
+            filetypes=[("Text files", "*.txt"), ("Python files", "*.py"), ("All files", "*.*")]
+        )
+        if filename:
+            if file_num == 1:
+                self.file1_path.set(filename)
+            else:
+                self.file2_path.set(filename)
+                
+    def load_file_content(self, filepath):
+        try:
+            with open(filepath, 'r', encoding='utf-8') as file:
+                return file.readlines()
+        except UnicodeDecodeError:
+            try:
+                with open(filepath, 'r', encoding='latin-1') as file:
+                    return file.readlines()
+            except Exception as e:
+                messagebox.showerror("Error", f"Could not read file: {str(e)}")
+                return []
+        except Exception as e:
+            messagebox.showerror("Error", f"Could not read file: {str(e)}")
+            return []
+            
+    def compare_files(self):
+        if not self.file1_path.get() or not self.file2_path.get():
+            messagebox.showwarning("Warning", "Please select both files before comparing.")
+            return
+            
+        # Load file contents
+        file1_lines = self.load_file_content(self.file1_path.get())
+        file2_lines = self.load_file_content(self.file2_path.get())
+        
+        if not file1_lines and not file2_lines:
+            return
+            
+        self.file1_content = file1_linesfegfwefgw
+        self.file2_content = file2_lines
+        
+        # Clear previous content
+        self.file1_text.delete(1.0, tk.END)
+        self.file2_text.delete(1.0, tk.END)
+        
+        # Generate diff
+        differ = difflib.unified_diff(file1_lines, file2_lines, 
+                                    fromfile=os.path.basename(self.file1_path.get()),
+                                    tofile=os.path.basename(self.file2_path.get()),
+                                    lineterm='')
+        
+        # Create side-by-side comparison
+        self.create_side_by_side_diff(file1_lines, file2_lines)
+        
+        # Update statistics
+        self.update_statistics(file1_lines, file2_lines)
+        
+        # Initialize merge content
+        self.initialize_merge_content(file1_lines, file2_lines)
+        
+    def create_side_by_side_diff(self, file1_lines, file2_lines):
+        # Use SequenceMatcher for detailed diff
+        matcher = difflib.SequenceMatcher(None, file1_lines, file2_lines)
+        
+        file1_line_num = 1
+        file2_line_num = 1
+        
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+            if tag == 'equal':
+                # Lines are the same
+                for k in range(i1, i2):
+                    self.file1_text.insert(tk.END, f"{file1_line_num:4}: {file1_lines[k]}")
+                    file1_line_num += 1
+                for k in range(j1, j2):
+                    self.file2_text.insert(tk.END, f"{file2_line_num:4}: {file2_lines[k]}")
+                    file2_line_num += 1
+                    
+            elif tag == 'delete':
+                # Lines deleted from file1
+                for k in range(i1, i2):
+                    start_pos = self.file1_text.index(tk.END + "-1c linestart")
+                    self.file1_text.insert(tk.END, f"{file1_line_num:4}: {file1_lines[k]}")
+                    end_pos = self.file1_text.index(tk.END + "-1c lineend")
+                    self.file1_text.tag_add("deleted", start_pos, end_pos)
+                    file1_line_num += 1
+                    
+            elif tag == 'insert':
+                # Lines added to file2
+                for k in range(j1, j2):
+                    start_pos = self.file2_text.index(tk.END + "-1c linestart")
+                    self.file2_text.insert(tk.END, f"{file2_line_num:4}: {file2_lines[k]}")
+                    end_pos = self.file2_text.index(tk.END + "-1c lineend")
+                    self.file2_text.tag_add("added", start_pos, end_pos)
+                    file2_line_num += 1
+                    
+            elif tag == 'replace':
+                # Lines modified
+                for k in range(i1, i2):
+                    start_pos = self.file1_text.index(tk.END + "-1c linestart")
+                    self.file1_text.insert(tk.END, f"{file1_line_num:4}: {file1_lines[k]}")
+                    end_pos = self.file1_text.index(tk.END + "-1c lineend")
+                    self.file1_text.tag_add("modified", start_pos, end_pos)
+                    file1_line_num += 1
+                    
+                for k in range(j1, j2):
+                    start_pos = self.file2_text.index(tk.END + "-1c linestart")
+                    self.file2_text.insert(tk.END, f"{file2_line_num:4}: {file2_lines[k]}")
+                    end_pos = self.file2_text.index(tk.END + "-1c lineend")
+                    self.file2_text.tag_add("modified", start_pos, end_pos)
+                    file2_line_num += 1
+                    
+    def update_statistics(self, file1_lines, file2_lines):
+        matcher = difflib.SequenceMatcher(None, file1_lines, file2_lines)
+        
+        additions = 0
+        deletions = 0
+        modifications = 0
+        unchanged = 0
+        
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+            if tag == 'equal':
+                unchanged += i2 - i1
+            elif tag == 'delete':
+                deletions += i2 - i1
+            elif tag == '':
+                additions += j2 - j1
+            elif tag == 'replace':
+                modifications += max(i2 - i1, j2 - j1)
+                
+        # Calculate similarity ratio
+        similarity = matcher.ratio() * 100
+        
+        stats = f"""File Comparison Statistics:
+        
+File 1: {os.path.basename(self.file1_path.get())}
+Lines: {len(file1_lines)}
+
+File 2: {os.path.basename(self.file2_path.get())}
+Lines: {len(file2_lines)}
+
+Comparison Results:
+- Unchanged lines: {unchanged}
+- Added lines: {additions}
+- Deleted lines: {deletions}
+- Modified lines: {modifications}
+- Similarity: {similarity:.2f}%
+
+Total differences: {additions + deletions + modifications}
+"""
+        
+        self.stats_text.config(state=tk.NORMAL)
+        self.stats_text.delete(1.0, tk.END)
+        self.stats_text.insert(1.0, stats)
+        self.stats_text.config(state=tk.DISABLED)
+        
+    def initialize_merge_content(self, file1_lines, file2_lines):
+        self.merged_content = []
+        matcher = difflib.SequenceMatcher(None, file1_lines, file2_lines)
+        
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+            if tag == 'equal':
+                self.merged_content.extend(file1_lines[i1:i2])
+            else:
+                # For conflicts, we'll show both versions with markers
+                if tag == 'delete':
+                    self.merged_content.append("<<<<<<< FILE 1 (DELETED)\n")
+                    self.merged_content.extend(file1_lines[i1:i2])
+                    self.merged_content.append("=======\n")
+                    self.merged_content.append(">>>>>>> FILE 2\n")
+                elif tag == 'insert':
+                    self.merged_content.append("<<<<<<< FILE 1\n")
+                    self.merged_content.append("=======\n")
+                    self.merged_content.extend(file2_lines[j1:j2])
+                    self.merged_content.append(">>>>>>> FILE 2 (ADDED)\n")
+                elif tag == 'replace':
+                    self.merged_content.append("<<<<<<< FILE 1\n")
+                    self.merged_content.extend(file1_lines[i1:i2])
+                    self.merged_content.append("=======\n")
+                    self.merged_content.extend(file2_lines[j1:j2])
+                    self.merged_content.append(">>>>>>> FILE 2\n")
+                    
+        self.update_merge_display()
+        
+    def update_merge_display(self):
+        self.merge_text.delete(1.0, tk.END)
+        self.merge_text.insert(1.0, ''.join(self.merged_content))
+        
+    def auto_merge(self):
+        if not self.file1_content or not self.file2_content:
+            messagebox.showwarning("Warning", "Please compare files first.")
+            return
+            
+        self.merged_content = []
+        matcher = difflib.SequenceMatcher(None, self.file1_content, self.file2_content)
+        
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+            if tag == 'equal':
+                self.merged_content.extend(self.file1_content[i1:i2])
+            elif tag == 'delete':
+                # Skip deleted lines (they won't appear in merge)
+                pass
+            elif tag == 'insert':
+                # Add new lines from file2
+                self.merged_content.extend(self.file2_content[j1:j2])
+            elif tag == 'replace':
+                # For replacements, take from file2 (newer version)
+                self.merged_content.extend(self.file2_content[j1:j2])
+                
+        self.update_merge_display()
+        messagebox.showinfo("Info", "Auto-merge completed. Conflicts resolved by taking newer version (File 2).")
+        
+    def take_all_file1(self):
+        if not self.file1_content:
+            messagebox.showwarning("Warning", "Please compare files first.")
+            return
+        self.merged_content = self.file1_content[:]
+        self.update_merge_display()
+        
+    def take_all_file2(self):
+        if not self.file2_content:
+            messagebox.showwarning("Warning", "Please compare files first.")
+            return
+        self.merged_content = self.file2_content[:]
+        self.update_merge_display()
+        
+    def clear_merge(self):
+        self.merged_content = []
+        self.merge_text.delete(1.0, tk.END)
+        
+    def save_merged_file(self):
+        if not self.merged_content:
+            messagebox.showwarning("Warning", "No merged content to save.")
+            return
+            
+        filename = filedialog.asksaveasfilename(
+            title="Save Merged File",
+            defaultextension=".txt",
+            filetypes=[("Text files", "*.txt"), ("Python files", "*.py"), ("All files", "*.*")]
+        )
+
+def main():
+    root = tk.Tk()
+    app = FileDiffMergeTool(root)
+    root.mainloop()
+
+if __name__ == "__main__":
+    main()
